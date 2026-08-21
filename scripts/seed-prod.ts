@@ -47,22 +47,22 @@ const SETUP_TAGS: Array<[string, string]> = [
 const MARKET_REGIMES = ['Bull', 'Bear', 'Sideways', 'High Volatility', 'Low Volatility', 'Risk-On', 'Risk-Off'];
 
 const INSTRUMENTS = [
-  { ticker: 'RELIANCE', name: 'Reliance Industries', type: 'STOCK', exchange: 'NSE', market: 'India', currency: 'INR', sector: 'Energy', country: 'India', aliases: 'RIL, Reliance Industries Ltd' },
-  { ticker: 'TCS', name: 'Tata Consultancy Services', type: 'STOCK', exchange: 'NSE', market: 'India', currency: 'INR', sector: 'Information Technology', country: 'India', aliases: 'Tata Consultancy, TCS.NS' },
-  { ticker: 'HDFCBANK', name: 'HDFC Bank', type: 'STOCK', exchange: 'NSE', market: 'India', currency: 'INR', sector: 'Financials', country: 'India', aliases: 'HDFC Bank Ltd' },
-  { ticker: 'ICICIBANK', name: 'ICICI Bank', type: 'STOCK', exchange: 'NSE', market: 'India', currency: 'INR', sector: 'Financials', country: 'India', aliases: 'ICICI' },
-  { ticker: 'INFY', name: 'Infosys', type: 'STOCK', exchange: 'NSE', market: 'India', currency: 'INR', sector: 'Information Technology', country: 'India', aliases: 'Infosys Ltd' },
-  { ticker: 'NIFTY', name: 'Nifty 50', type: 'INDEX', exchange: 'NSE', market: 'India', currency: 'INR', sector: 'Broad Market', country: 'India', aliases: 'Nifty, NIFTY50' },
-  { ticker: 'BANKNIFTY', name: 'Bank Nifty', type: 'INDEX', exchange: 'NSE', market: 'India', currency: 'INR', sector: 'Financials', country: 'India', aliases: 'Nifty Bank, BNF' },
-  { ticker: 'SPX', name: 'S&P 500', type: 'INDEX', exchange: 'CBOE', market: 'US', currency: 'USD', sector: 'Broad Market', country: 'United States', aliases: 'S&P 500, US500' },
-  { ticker: 'NDX', name: 'Nasdaq 100', type: 'INDEX', exchange: 'NASDAQ', market: 'US', currency: 'USD', sector: 'Technology', country: 'United States', aliases: 'NASDAQ 100, US100' },
-  { ticker: 'CRUDE', name: 'Crude Oil (WTI)', type: 'COMMODITY', exchange: 'NYMEX', market: 'Global', currency: 'USD', sector: 'Energy', country: 'Global', aliases: 'Crude, WTI, Oil' },
-  { ticker: 'GOLD', name: 'Gold Spot', type: 'COMMODITY', exchange: 'COMEX', market: 'Global', currency: 'USD', sector: 'Precious Metals', country: 'Global', aliases: 'Gold, XAUUSD' },
-  { ticker: 'COPPER', name: 'Copper Futures', type: 'COMMODITY', exchange: 'COMEX', market: 'Global', currency: 'USD', sector: 'Base Metals', country: 'Global', aliases: 'Copper, HG' },
-  { ticker: 'SILVER', name: 'Silver Spot', type: 'COMMODITY', exchange: 'COMEX', market: 'Global', currency: 'USD', sector: 'Precious Metals', country: 'Global', aliases: 'Silver, XAGUSD' },
-  { ticker: 'USDINR', name: 'US Dollar / Indian Rupee', type: 'CURRENCY', exchange: 'FX', market: 'Global', currency: 'INR', sector: 'FX', country: 'Global', aliases: 'Dollar Rupee, USD INR' },
-  { ticker: 'EURUSD', name: 'Euro / US Dollar', type: 'CURRENCY', exchange: 'FX', market: 'Global', currency: 'USD', sector: 'FX', country: 'Global', aliases: 'Euro Dollar, EUR USD' },
-  { ticker: 'BTC', name: 'Bitcoin', type: 'CRYPTO', exchange: 'Crypto', market: 'Global', currency: 'USD', sector: 'Digital Assets', country: 'Global', aliases: 'Bitcoin, BTCUSD' },
+  { ticker: 'RELIANCE', name: 'Reliance Industries', type: 'STOCK', exchange: 'NSE', market: 'India', currency: 'INR', sector: 'Energy', country: 'India', aliases: 'RIL, Reliance Industries Ltd', yahooTicker: 'RELIANCE.NS' },
+  { ticker: 'TCS', name: 'Tata Consultancy Services', type: 'STOCK', exchange: 'NSE', market: 'India', currency: 'INR', sector: 'Information Technology', country: 'India', aliases: 'Tata Consultancy, TCS.NS', yahooTicker: 'TCS.NS' },
+  { ticker: 'HDFCBANK', name: 'HDFC Bank', type: 'STOCK', exchange: 'NSE', market: 'India', currency: 'INR', sector: 'Financials', country: 'India', aliases: 'HDFC Bank Ltd', yahooTicker: 'HDFCBANK.NS' },
+  { ticker: 'ICICIBANK', name: 'ICICI Bank', type: 'STOCK', exchange: 'NSE', market: 'India', currency: 'INR', sector: 'Financials', country: 'India', aliases: 'ICICI', yahooTicker: 'ICICIBANK.NS' },
+  { ticker: 'INFY', name: 'Infosys', type: 'STOCK', exchange: 'NSE', market: 'India', currency: 'INR', sector: 'Information Technology', country: 'India', aliases: 'Infosys Ltd', yahooTicker: 'INFY.NS' },
+  { ticker: 'NIFTY', name: 'Nifty 50', type: 'INDEX', exchange: 'NSE', market: 'India', currency: 'INR', sector: 'Broad Market', country: 'India', aliases: 'Nifty, NIFTY50', yahooTicker: '^NSEI' },
+  { ticker: 'BANKNIFTY', name: 'Bank Nifty', type: 'INDEX', exchange: 'NSE', market: 'India', currency: 'INR', sector: 'Financials', country: 'India', aliases: 'Nifty Bank, BNF', yahooTicker: '^NSEBANK' },
+  { ticker: 'SPX', name: 'S&P 500', type: 'INDEX', exchange: 'CBOE', market: 'US', currency: 'USD', sector: 'Broad Market', country: 'United States', aliases: 'S&P 500, US500', yahooTicker: '^GSPC' },
+  { ticker: 'NDX', name: 'Nasdaq 100', type: 'INDEX', exchange: 'NASDAQ', market: 'US', currency: 'USD', sector: 'Technology', country: 'United States', aliases: 'NASDAQ 100, US100', yahooTicker: '^NDX' },
+  { ticker: 'CRUDE', name: 'Crude Oil (WTI)', type: 'COMMODITY', exchange: 'NYMEX', market: 'Global', currency: 'USD', sector: 'Energy', country: 'Global', aliases: 'Crude, WTI, Oil', yahooTicker: 'CL=F' },
+  { ticker: 'GOLD', name: 'Gold Spot', type: 'COMMODITY', exchange: 'COMEX', market: 'Global', currency: 'USD', sector: 'Precious Metals', country: 'Global', aliases: 'Gold, XAUUSD', yahooTicker: 'GC=F' },
+  { ticker: 'COPPER', name: 'Copper Futures', type: 'COMMODITY', exchange: 'COMEX', market: 'Global', currency: 'USD', sector: 'Base Metals', country: 'Global', aliases: 'Copper, HG', yahooTicker: 'HG=F' },
+  { ticker: 'SILVER', name: 'Silver Spot', type: 'COMMODITY', exchange: 'COMEX', market: 'Global', currency: 'USD', sector: 'Precious Metals', country: 'Global', aliases: 'Silver, XAGUSD', yahooTicker: 'SI=F' },
+  { ticker: 'USDINR', name: 'US Dollar / Indian Rupee', type: 'CURRENCY', exchange: 'FX', market: 'Global', currency: 'INR', sector: 'FX', country: 'Global', aliases: 'Dollar Rupee, USD INR', yahooTicker: 'INR=X' },
+  { ticker: 'EURUSD', name: 'Euro / US Dollar', type: 'CURRENCY', exchange: 'FX', market: 'Global', currency: 'USD', sector: 'FX', country: 'Global', aliases: 'Euro Dollar, EUR USD', yahooTicker: 'EURUSD=X' },
+  { ticker: 'BTC', name: 'Bitcoin', type: 'CRYPTO', exchange: 'Crypto', market: 'Global', currency: 'USD', sector: 'Digital Assets', country: 'Global', aliases: 'Bitcoin, BTCUSD', yahooTicker: 'BTC-USD' },
 ];
 
 const ANALYSTS = [
@@ -133,6 +133,7 @@ async function main() {
       assetTypeId: assetTypeByCode[i.type]!.id,
       exchange: i.exchange, market: i.market, currency: i.currency,
       sector: i.sector, country: i.country, aliases: i.aliases,
+      yahooTicker: i.yahooTicker,
     },
   })));
 

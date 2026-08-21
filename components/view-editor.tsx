@@ -20,7 +20,7 @@ import { DIRECTIONS, computeRiskReward, formatNumber, formatPrice } from '@/lib/
 import { cn, toDateInputValue } from '@/lib/utils';
 
 export interface ViewEditorReference {
-  instruments: Array<{ id: string; ticker: string; name: string; currency: string; assetType: string }>;
+  instruments: Array<{ id: string; ticker: string; name: string; currency: string; assetType: string; yahooTicker?: string | null }>;
   timeframes: Array<{ id: string; name: string }>;
   setupTags: Array<{ id: string; name: string; category: string }>;
   strategies?: Array<{ id: string; analystId: string; name: string }>;
@@ -156,6 +156,7 @@ function ViewEditorForm({
   const [discussions, setDiscussions] = React.useState<Array<{ id: string; title: string; discussionDate: string }>>([]);
   const [analystId, setAnalystId] = React.useState<string>('');
   const [strategyId, setStrategyId] = React.useState<string>(existing?.strategyId ?? '');
+  const [yahooInstrument, setYahooInstrument] = React.useState<{ yahooTicker: string; currency: string } | null>(null);
 
   const lockedInstrument = lockedInstrumentId ? reference.instruments.find((i) => i.id === lockedInstrumentId) : null;
 
@@ -246,6 +247,10 @@ function ViewEditorForm({
     fd.set('notes', values.notes ?? '');
     for (const t of values.setupTagIds) fd.append('setupTagIds', t);
     fd.set('strategyId', strategyId);
+    if (yahooInstrument) {
+      fd.set('instrumentYahooTicker', yahooInstrument.yahooTicker);
+      fd.set('instrumentCurrency', yahooInstrument.currency);
+    }
     if (charts.length) {
       fd.set('charts', JSON.stringify(charts));
       fd.set('primaryChartIndex', String(primaryIndex));
@@ -311,8 +316,13 @@ function ViewEditorForm({
                 instruments={reference.instruments}
                 value={instrumentId}
                 query={watch('instrumentQuery') ?? ''}
-                onSelect={(id) => setValue('instrumentId', id, { shouldValidate: true })}
+                onSelect={(id) => { setValue('instrumentId', id, { shouldValidate: true }); setYahooInstrument(null); }}
                 onQueryChange={(q) => setValue('instrumentQuery', q)}
+                onYahooSelect={(result) => {
+                  setValue('instrumentId', '', { shouldValidate: false });
+                  setValue('instrumentQuery', `${result.ticker} — ${result.name}`);
+                  setYahooInstrument({ yahooTicker: result.yahooTicker, currency: result.currency });
+                }}
                 disabled={Boolean(lockedInstrumentId)}
               />
               <input type="hidden" {...register('instrumentId')} />
@@ -632,12 +642,15 @@ function ViewEditorForm({
   );
 }
 
+type YahooResult = { ticker: string; name: string; yahooTicker: string; type: string; exchange: string; currency: string };
+
 function InstrumentCombobox({
   instruments,
   value,
   query,
   onSelect,
   onQueryChange,
+  onYahooSelect,
   disabled,
 }: {
   instruments: ViewEditorReference['instruments'];
@@ -645,10 +658,14 @@ function InstrumentCombobox({
   query: string;
   onSelect: (id: string) => void;
   onQueryChange: (q: string) => void;
+  onYahooSelect: (result: YahooResult) => void;
   disabled?: boolean;
 }) {
   const [open, setOpen] = React.useState(false);
+  const [yahooResults, setYahooResults] = React.useState<YahooResult[]>([]);
+  const [yahooLoading, setYahooLoading] = React.useState(false);
   const ref = React.useRef<HTMLDivElement>(null);
+  const debounceRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
   React.useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -659,13 +676,43 @@ function InstrumentCombobox({
   }, []);
 
   const q = query.toLowerCase().trim();
-  const filtered = q
-    ? instruments.filter(
-        (i) =>
-          i.ticker.toLowerCase().includes(q) ||
-          i.name.toLowerCase().includes(q),
-      )
+  const localFiltered = q
+    ? instruments.filter((i) => i.ticker.toLowerCase().includes(q) || i.name.toLowerCase().includes(q))
     : instruments;
+
+  // Debounced Yahoo search when local results are few
+  React.useEffect(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    if (q.length < 2) { setYahooResults([]); return; }
+    debounceRef.current = setTimeout(async () => {
+      setYahooLoading(true);
+      try {
+        const res = await fetch(`/api/yahoo-search?q=${encodeURIComponent(q)}`);
+        const data: Array<{ symbol: string; name: string; type: string; exchange: string }> = await res.json();
+        // Deduplicate against local instruments
+        const localTickers = new Set(instruments.map((i) => i.yahooTicker).filter(Boolean));
+        setYahooResults(
+          data
+            .filter((r) => !localTickers.has(r.symbol))
+            .map((r) => ({
+              ticker: r.symbol.replace(/\.(NS|BO|L|AX|TO)$/, ''),
+              name: r.name,
+              yahooTicker: r.symbol,
+              type: r.type,
+              exchange: r.exchange,
+              currency: r.exchange?.includes('NS') || r.exchange?.includes('BO') ? 'INR' : 'USD',
+            })),
+        );
+      } catch { setYahooResults([]); }
+      finally { setYahooLoading(false); }
+    }, 400);
+    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
+  }, [q]);
+
+  const typeLabel: Record<string, string> = {
+    EQUITY: 'Stock', INDEX: 'Index', ETF: 'ETF', FUTURE: 'Futures',
+    CURRENCY: 'FX', CRYPTOCURRENCY: 'Crypto', MUTUALFUND: 'MF',
+  };
 
   return (
     <div ref={ref} className="relative">
@@ -678,38 +725,54 @@ function InstrumentCombobox({
           setOpen(true);
         }}
         onFocus={() => setOpen(true)}
-        placeholder="Type a ticker or name, e.g. RELIANCE"
+        placeholder="Type a ticker or name — e.g. GOLD, NIFTY, RELIANCE"
         disabled={disabled}
         className="font-mono"
         autoComplete="off"
       />
       {open && !disabled && q ? (
-        <div className="absolute z-50 mt-1 max-h-48 w-full overflow-y-auto rounded-md border border-border bg-popover shadow-lg">
-          {filtered.length > 0 ? (
-            filtered.slice(0, 15).map((i) => (
-              <button
-                key={i.id}
-                type="button"
-                onClick={() => {
-                  onSelect(i.id);
-                  onQueryChange(`${i.ticker} — ${i.name}`);
-                  setOpen(false);
-                }}
-                className={cn(
-                  'flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs hover:bg-accent',
-                  value === i.id && 'bg-accent',
-                )}
-              >
-                <span className="w-24 shrink-0 font-mono font-semibold">{i.ticker}</span>
-                <span className="min-w-0 flex-1 truncate text-muted-foreground">{i.name}</span>
-                <span className="shrink-0 text-2xs text-muted-foreground">{i.assetType}</span>
-              </button>
-            ))
-          ) : (
+        <div className="absolute z-50 mt-1 max-h-72 w-full overflow-y-auto rounded-md border border-border bg-popover shadow-lg">
+          {/* Local instruments from DB */}
+          {localFiltered.slice(0, 8).map((i) => (
+            <button
+              key={i.id}
+              type="button"
+              onClick={() => { onSelect(i.id); onQueryChange(`${i.ticker} — ${i.name}`); setOpen(false); }}
+              className={cn('flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs hover:bg-accent', value === i.id && 'bg-accent')}
+            >
+              <span className="w-24 shrink-0 font-mono font-semibold">{i.ticker}</span>
+              <span className="min-w-0 flex-1 truncate text-muted-foreground">{i.name}</span>
+              <span className="shrink-0 rounded bg-muted px-1 py-0.5 text-2xs text-muted-foreground">{i.assetType}</span>
+            </button>
+          ))}
+
+          {/* Divider + Yahoo results */}
+          {(yahooResults.length > 0 || yahooLoading) ? (
+            <>
+              <div className="flex items-center gap-2 border-t border-border/60 px-3 py-1">
+                <span className="text-2xs font-semibold text-muted-foreground/60 uppercase tracking-wider">Yahoo Finance</span>
+                {yahooLoading ? <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" /> : null}
+              </div>
+              {yahooResults.map((r) => (
+                <button
+                  key={r.yahooTicker}
+                  type="button"
+                  onClick={() => { onYahooSelect(r); setOpen(false); }}
+                  className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs hover:bg-accent"
+                >
+                  <span className="w-24 shrink-0 font-mono font-semibold text-primary">{r.ticker}</span>
+                  <span className="min-w-0 flex-1 truncate text-muted-foreground">{r.name}</span>
+                  <span className="shrink-0 rounded bg-primary/10 px-1 py-0.5 text-2xs text-primary">{typeLabel[r.type] ?? r.type}</span>
+                </button>
+              ))}
+            </>
+          ) : localFiltered.length === 0 ? (
             <div className="px-3 py-2 text-xs text-muted-foreground">
-              No match — <strong className="text-foreground">{query.trim().toUpperCase()}</strong> will be created as a new instrument when you save.
+              {yahooLoading
+                ? 'Searching Yahoo Finance…'
+                : <><strong className="text-foreground">{query.trim().toUpperCase()}</strong> not found locally — searching Yahoo Finance…</>}
             </div>
-          )}
+          ) : null}
         </div>
       ) : null}
     </div>

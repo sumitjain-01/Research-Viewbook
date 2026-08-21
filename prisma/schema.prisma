@@ -154,6 +154,7 @@ model Instrument {
   sector         String?
   country        String?
   aliases        String? // comma-separated; searched by global search
+  yahooTicker    String? // Yahoo Finance symbol for price feeds (e.g. RELIANCE.NS, GC=F)
   status         String   @default("ACTIVE")
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt

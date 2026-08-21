@@ -9,6 +9,7 @@ import { ActivityFeed } from '@/components/timelines';
 import { Button } from '@/components/ui/button';
 import { getDashboardData } from '@/lib/queries';
 import { PendingViewNudges } from '@/components/pending-view-nudges';
+import { OpenTradesTable } from '@/components/open-trades-table';
 import { formatPrice, formatNumber } from '@/lib/domain';
 import { formatDate } from '@/lib/utils';
 import { cn } from '@/lib/utils';
@@ -152,62 +153,7 @@ export default async function DashboardPage() {
               description="File a view to start tracking a position."
             />
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border/60 bg-muted/30">
-                    <th className="px-4 py-2.5 text-left text-2xs font-semibold uppercase tracking-wider text-muted-foreground">Instrument</th>
-                    <th className="px-4 py-2.5 text-left text-2xs font-semibold uppercase tracking-wider text-muted-foreground">Analyst</th>
-                    <th className="px-4 py-2.5 text-left text-2xs font-semibold uppercase tracking-wider text-muted-foreground">Direction</th>
-                    <th className="px-4 py-2.5 text-left text-2xs font-semibold uppercase tracking-wider text-muted-foreground">Timeframe</th>
-                    <th className="px-4 py-2.5 text-right text-2xs font-semibold uppercase tracking-wider text-muted-foreground">Entry</th>
-                    <th className="px-4 py-2.5 text-right text-2xs font-semibold uppercase tracking-wider text-muted-foreground">Stop</th>
-                    <th className="px-4 py-2.5 text-right text-2xs font-semibold uppercase tracking-wider text-muted-foreground">Target</th>
-                    <th className="px-4 py-2.5 text-left text-2xs font-semibold uppercase tracking-wider text-muted-foreground">Conviction</th>
-                    <th className="px-4 py-2.5 text-left text-2xs font-semibold uppercase tracking-wider text-muted-foreground">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/40">
-                  {data.openViews.map((v) => {
-                    const ver = v.currentVersion;
-                    return (
-                      <tr key={v.id} className="group transition-colors hover:bg-muted/30">
-                        <td className="px-4 py-3">
-                          <Link href={`/views/${v.id}`} className="flex flex-col hover:underline">
-                            <span className="font-mono text-sm font-bold text-foreground">{v.instrument.ticker}</span>
-                            <span className="text-2xs text-muted-foreground">{v.instrument.name}</span>
-                          </Link>
-                        </td>
-                        <td className="px-4 py-3 text-xs text-muted-foreground">{v.analyst.name}</td>
-                        <td className="px-4 py-3">
-                          {ver ? <DirectionBadge direction={ver.direction} /> : '—'}
-                        </td>
-                        <td className="px-4 py-3">
-                          <span className="rounded-md bg-muted/60 px-2 py-0.5 text-2xs font-semibold text-muted-foreground">
-                            {ver?.timeframe.name ?? '—'}
-                          </span>
-                        </td>
-                        <td className="tnum px-4 py-3 text-right text-xs font-medium text-foreground">
-                          {formatPrice(ver?.entry ?? null, v.instrument.currency)}
-                        </td>
-                        <td className="tnum px-4 py-3 text-right text-xs font-semibold text-bear">
-                          {formatPrice(ver?.stopLoss ?? null, v.instrument.currency)}
-                        </td>
-                        <td className="tnum px-4 py-3 text-right text-xs font-semibold text-bull">
-                          {formatPrice(ver?.target ?? null, v.instrument.currency)}
-                        </td>
-                        <td className="px-4 py-3">
-                          <ConvictionMeter value={ver?.conviction ?? null} />
-                        </td>
-                        <td className="px-4 py-3">
-                          <StatusBadge status={v.currentStatus} />
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <OpenTradesTable views={data.openViews as any} />
           )}
         </Panel>
 

@@ -37,7 +37,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   const editorReference = {
     instruments: instruments.map((i) => ({
-      id: i.id, ticker: i.ticker, name: i.name, currency: i.currency, assetType: i.assetType.name,
+      id: i.id, ticker: i.ticker, name: i.name, currency: i.currency, assetType: i.assetType.name, yahooTicker: i.yahooTicker ?? null,
     })),
     timeframes: reference.timeframes.filter((t) => t.status === 'ACTIVE').map((t) => ({ id: t.id, name: t.name })),
     setupTags: reference.setupTags.filter((t) => t.status === 'ACTIVE').map((t) => ({ id: t.id, name: t.name, category: t.category })),

@@ -142,13 +142,16 @@ export async function createViewAction(formData: FormData): Promise<ActionResult
       const defaultAssetType = await prisma.assetType.findFirst({ where: { status: 'ACTIVE' }, orderBy: { sortOrder: 'asc' } });
       if (!defaultAssetType) return { ok: false, error: 'Add at least one Asset Type in Settings first' };
 
+      const yahooTicker = String(formData.get('instrumentYahooTicker') ?? '').trim() || null;
+      const instrumentCurrency = String(formData.get('instrumentCurrency') ?? '').trim() || 'INR';
       const created = await prisma.instrument.create({
         data: {
           ticker,
           name,
           organizationId: org.id,
           assetTypeId: defaultAssetType.id,
-          currency: 'INR',
+          currency: instrumentCurrency,
+          yahooTicker,
         },
       });
       instrumentId = created.id;
