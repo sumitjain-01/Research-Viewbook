@@ -24,6 +24,7 @@ export interface LevelOverlay {
  */
 export function PriceChart({
   ticker,
+  yahooTicker,
   currency,
   levels,
   className,
@@ -31,6 +32,7 @@ export function PriceChart({
   defaultRange = '3M',
 }: {
   ticker: string;
+  yahooTicker?: string | null;
   currency: string;
   levels?: LevelOverlay | null;
   className?: string;
@@ -40,6 +42,7 @@ export function PriceChart({
   const [range, setRange] = React.useState<Range>(defaultRange);
   const [candles, setCandles] = React.useState<Candle[]>([]);
   const [quote, setQuote] = React.useState<Quote | null>(null);
+  const [livePrice, setLivePrice] = React.useState<{ price: number; change: number } | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState(false);
 
@@ -56,10 +59,17 @@ export function PriceChart({
       })
       .catch(() => !cancelled && setError(true))
       .finally(() => !cancelled && setLoading(false));
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [ticker, range]);
+
+  // Fetch real price from Yahoo Finance if yahooTicker is available
+  React.useEffect(() => {
+    if (!yahooTicker) return;
+    fetch(`/api/prices?tickers=${encodeURIComponent(yahooTicker)}`)
+      .then((r) => r.json())
+      .then((data) => { if (data[yahooTicker]) setLivePrice(data[yahooTicker]); })
+      .catch(() => undefined);
+  }, [yahooTicker]);
 
   const overlayValues = [levels?.entry, levels?.stopLoss, levels?.target].filter(
     (v): v is number => typeof v === 'number' && Number.isFinite(v),
@@ -85,16 +95,20 @@ export function PriceChart({
       <div className="panel-header">
         <div className="flex min-w-0 items-baseline gap-3">
           <h2 className="panel-title">Price</h2>
-          {quote ? (
-            <>
-              <span className="tnum text-sm font-semibold">{formatPrice(quote.price, currency)}</span>
-              <span className={cn('tnum text-xs', up ? 'text-bull' : 'text-bear')}>
-                {up ? '+' : ''}
-                {quote.change.toFixed(2)} ({up ? '+' : ''}
-                {quote.changePct.toFixed(2)}%)
-              </span>
-            </>
-          ) : null}
+          {(livePrice || quote) ? (() => {
+            const displayPrice = livePrice?.price ?? quote?.price ?? 0;
+            const displayChangePct = livePrice?.change ?? quote?.changePct ?? 0;
+            const isUp = displayChangePct >= 0;
+            return (
+              <>
+                <span className="tnum text-sm font-semibold">{formatPrice(displayPrice, currency)}</span>
+                <span className={cn('tnum text-xs', isUp ? 'text-bull' : 'text-bear')}>
+                  {isUp ? '+' : ''}{displayChangePct.toFixed(2)}%
+                </span>
+                {livePrice && <span className="text-2xs text-muted-foreground">live</span>}
+              </>
+            );
+          })() : null}
         </div>
         <div className="flex items-center gap-1">
           {RANGES.map((r) => (

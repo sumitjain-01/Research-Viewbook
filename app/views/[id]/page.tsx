@@ -188,6 +188,7 @@ export default async function ViewDetailPage({ params }: { params: { id: string 
 
             <PriceChart
               ticker={view.instrument.ticker}
+              yahooTicker={view.instrument.yahooTicker ?? null}
               currency={view.instrument.currency}
               levels={v ? { entry: v.entry, stopLoss: v.stopLoss, target: v.target, label: `v${v.versionNumber}` } : null}
             />
