@@ -85,7 +85,7 @@ async function attachCharts(viewVersionId: string, formData: FormData) {
   const primaryIndex = Number(formData.get('primaryChartIndex') ?? 0);
   await prisma.chartAttachment.createMany({
     data: parsed
-      .filter((c) => typeof c?.filePath === 'string' && c.filePath.startsWith('/uploads/charts/'))
+      .filter((c) => typeof c?.filePath === 'string' && (c.filePath.startsWith('/uploads/charts/') || c.filePath.startsWith('https://')))
       .map((c, i) => ({
         viewVersionId,
         fileName: c.fileName,
