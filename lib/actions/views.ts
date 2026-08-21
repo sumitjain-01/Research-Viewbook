@@ -236,7 +236,8 @@ export async function createViewAction(formData: FormData): Promise<ActionResult
 
   // Replay price history immediately so a view that is already triggered (or
   // already resolved) shows the truth without waiting for the daily job.
-  await detectOutcomeForView(view.id);
+  // Auto-detection disabled — analysts mark outcomes manually via the view page.
+  // (Mock price provider was incorrectly triggering TARGET_HIT on new views.)
 
   revalidatePath('/');
   revalidatePath(`/instruments/${instrument.ticker}`);
