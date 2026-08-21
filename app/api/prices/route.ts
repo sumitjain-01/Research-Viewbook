@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import YahooFinanceModule from 'yahoo-finance2';
 
-// yahoo-finance2 v4 requires constructor, v3 exports default instance
-const yahooFinance = typeof (YahooFinanceModule as any) === 'function'
-  ? new (YahooFinanceModule as any)()
-  : YahooFinanceModule;
+// yahoo-finance2 exports differ between CJS/ESM — normalize to an instance
+const YF = (YahooFinanceModule as any).default ?? YahooFinanceModule;
+const yahooFinance = typeof YF === 'function' ? new YF() : YF;
 
 const cache = new Map<string, { price: number; change: number; ts: number }>();
 const TTL = 60_000;
@@ -34,7 +33,6 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  // Fetch sequentially to avoid Yahoo rate limiting
   for (const ticker of toFetch) {
     try {
       const q = await yahooFinance.quote(ticker, {}, { validateResult: false }) as any;
