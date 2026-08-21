@@ -1,0 +1,400 @@
+// RESEARCH VIEWBOOK — versioned research knowledge database
+// Design rules:
+//  - Nothing that represents historical research is ever destructively updated.
+//  - Anything that could plausibly change (asset types, timeframes, statuses,
+//    tags, teams, analysts) lives in the database, not in code.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------- org / people
+
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  status    String   @default("ACTIVE")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  teams       Team[]
+  users       User[]
+  instruments Instrument[]
+}
+
+model Team {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  description    String?
+  status         String   @default("ACTIVE")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization     @relation(fields: [organizationId], references: [id])
+  members      TeamMembership[]
+
+  @@index([organizationId])
+  @@index([status])
+}
+
+model User {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  email          String   @unique
+  role           String   @default("ANALYST") // ANALYST | LEAD | ADMIN — data-driven label
+  title          String?
+  avatarColor    String? // deterministic accent for avatars
+  passwordHash        String?
+  mustChangePassword  Boolean  @default(false)
+  status         String   @default("ACTIVE") // ACTIVE | INACTIVE
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization     @relation(fields: [organizationId], references: [id])
+  memberships  TeamMembership[]
+
+  views              View[]           @relation("ViewAnalyst")
+  createdVersions    ViewVersion[]    @relation("VersionAuthor")
+  createdDiscussions Discussion[]     @relation("DiscussionAuthor")
+  comments           Comment[]
+  activity           ActivityLog[]
+  strategies         Strategy[]
+
+  @@index([organizationId])
+  @@index([status])
+}
+
+model TeamMembership {
+  id        String   @id @default(cuid())
+  teamId    String
+  userId    String
+  role      String   @default("MEMBER")
+  status    String   @default("ACTIVE")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  team Team @relation(fields: [teamId], references: [id])
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([teamId, userId])
+  @@index([userId])
+}
+
+// ------------------------------------------------------------ reference tables
+
+model AssetType {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  code      String   @unique
+  sortOrder Int      @default(0)
+  status    String   @default("ACTIVE")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  instruments Instrument[]
+}
+
+model Timeframe {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  code        String   @unique
+  typicalDays Int? // helps future expiry / stale-view detection
+  sortOrder   Int      @default(0)
+  status      String   @default("ACTIVE")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  versions   ViewVersion[] @relation("PrimaryTimeframe")
+  slVersions ViewVersion[] @relation("SlTimeframe")
+}
+
+model SetupTag {
+  id        String   @id @default(cuid())
+  name      String
+  category  String // Technical | Fundamental | ... (data-driven)
+  status    String   @default("ACTIVE")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  versions ViewVersionSetupTag[]
+
+  @@unique([name, category])
+  @@index([status])
+}
+
+/// Optional, future-ready. A view version may reference the regime of the day.
+model MarketRegime {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  status    String   @default("ACTIVE")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  versions ViewVersion[]
+}
+
+// ------------------------------------------------------------------ instrument
+
+model Instrument {
+  id             String   @id @default(cuid())
+  organizationId String
+  ticker         String   @unique
+  name           String
+  assetTypeId    String
+  exchange       String?
+  market         String?
+  currency       String   @default("INR")
+  sector         String?
+  country        String?
+  aliases        String? // comma-separated; searched by global search
+  status         String   @default("ACTIVE")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  assetType    AssetType    @relation(fields: [assetTypeId], references: [id])
+
+  discussions Discussion[]
+  views       View[]
+
+  @@index([ticker])
+  @@index([assetTypeId])
+  @@index([status])
+  @@index([name])
+}
+
+// ------------------------------------------------------------------ discussion
+
+model Discussion {
+  id             String   @id @default(cuid())
+  instrumentId   String
+  title          String
+  notes          String?
+  discussionDate DateTime
+  createdById    String
+  status         String   @default("OPEN") // OPEN | CLOSED
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  instrument Instrument @relation(fields: [instrumentId], references: [id])
+  createdBy  User       @relation("DiscussionAuthor", fields: [createdById], references: [id])
+
+  views    View[]
+  comments Comment[]
+
+  @@index([instrumentId])
+  @@index([discussionDate])
+  @@index([createdById])
+}
+
+// ------------------------------------------------------------------------ view
+
+/// A View is one analyst's opinion inside one discussion.
+/// The View row is a stable handle; all content lives in immutable ViewVersions.
+model View {
+  id               String   @id @default(cuid())
+  discussionId     String
+  instrumentId     String
+  analystId        String
+  strategyId       String?
+  currentVersionId String?  @unique
+  currentStatus    String   @default("ACTIVE") // mirrors latest ViewOutcome.status
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  discussion Discussion @relation(fields: [discussionId], references: [id])
+  instrument Instrument @relation(fields: [instrumentId], references: [id])
+  analyst    User       @relation("ViewAnalyst", fields: [analystId], references: [id])
+  strategy   Strategy?  @relation(fields: [strategyId], references: [id])
+
+  currentVersion ViewVersion?  @relation("CurrentVersion", fields: [currentVersionId], references: [id])
+  versions       ViewVersion[] @relation("ViewVersions")
+  outcomes       ViewOutcome[]
+  comments       Comment[]
+  trades         Trade[]
+
+  @@index([discussionId])
+  @@index([instrumentId])
+  @@index([analystId])
+  @@index([currentStatus])
+}
+
+/// IMMUTABLE. Never update a ViewVersion after creation — create a new one.
+model ViewVersion {
+  id                String   @id @default(cuid())
+  viewId            String
+  versionNumber     Int
+  direction         String // BULLISH | BEARISH | NEUTRAL
+  timeframeId       String
+  conviction        Int? // 1..5
+  entry                Float?
+  stopLoss             Float?
+  /// TOUCH = price hits the level intraday | CLOSING = only a close beyond the level triggers exit
+  stopLossType         String?  @default("TOUCH") // TOUCH | CLOSING
+  /// Timeframe on which the close is evaluated (can differ from the trade timeframe)
+  stopLossTimeframeId  String?
+  target               Float?
+  thesis               String
+  notes                String?
+  marketRegimeId       String?
+  previousVersionId    String?  @unique
+  createdById          String
+  createdAt            DateTime @default(now())
+
+  view               View          @relation("ViewVersions", fields: [viewId], references: [id])
+  currentOf          View?         @relation("CurrentVersion")
+  timeframe          Timeframe     @relation("PrimaryTimeframe", fields: [timeframeId], references: [id])
+  stopLossTimeframe  Timeframe?    @relation("SlTimeframe", fields: [stopLossTimeframeId], references: [id])
+  marketRegime       MarketRegime? @relation(fields: [marketRegimeId], references: [id])
+  createdBy    User          @relation("VersionAuthor", fields: [createdById], references: [id])
+
+  previousVersion ViewVersion? @relation("VersionChain", fields: [previousVersionId], references: [id])
+  nextVersion     ViewVersion? @relation("VersionChain")
+
+  charts   ChartAttachment[]
+  setupTags ViewVersionSetupTag[]
+
+  @@unique([viewId, versionNumber])
+  @@index([viewId])
+  @@index([direction])
+  @@index([createdAt])
+  @@index([timeframeId])
+}
+
+model ViewVersionSetupTag {
+  viewVersionId String
+  setupTagId    String
+
+  viewVersion ViewVersion @relation(fields: [viewVersionId], references: [id])
+  setupTag    SetupTag    @relation(fields: [setupTagId], references: [id])
+
+  @@id([viewVersionId, setupTagId])
+  @@index([setupTagId])
+}
+
+/// Append-only outcome log. The latest row is the view's live status.
+model ViewOutcome {
+  id          String   @id @default(cuid())
+  viewId      String
+  status      String // ACTIVE | TARGET_HIT | STOP_HIT | INVALIDATED | EXPIRED | CLOSED_MANUALLY
+  resultR     Float?
+  /// Maximum Adverse Excursion — worst price reached vs entry (stored as R multiple)
+  mae         Float?
+  /// Maximum Favorable Excursion — best price reached vs entry (stored as R multiple)
+  mfe         Float?
+  outcomeDate DateTime
+  notes       String?
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  view View @relation(fields: [viewId], references: [id])
+
+  @@index([viewId])
+  @@index([status])
+}
+
+model ChartAttachment {
+  id            String   @id @default(cuid())
+  viewVersionId String
+  fileName      String
+  filePath      String
+  mimeType      String
+  fileSize      Int
+  isPrimary     Boolean  @default(false)
+  caption       String?
+  createdAt     DateTime @default(now())
+
+  viewVersion ViewVersion @relation(fields: [viewVersionId], references: [id])
+
+  @@index([viewVersionId])
+}
+
+// -------------------------------------------------------------- collaboration
+
+model Comment {
+  id           String   @id @default(cuid())
+  userId       String
+  discussionId String?
+  viewId       String?
+  text         String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user       User        @relation(fields: [userId], references: [id])
+  discussion Discussion? @relation(fields: [discussionId], references: [id])
+  view       View?       @relation(fields: [viewId], references: [id])
+
+  @@index([discussionId])
+  @@index([viewId])
+}
+
+model ActivityLog {
+  id          String   @id @default(cuid())
+  userId      String?
+  action      String // VIEW_CREATED | VIEW_UPDATED | DIRECTION_CHANGED | ...
+  entityType  String // VIEW | DISCUSSION | INSTRUMENT | USER | ...
+  entityId    String
+  instrumentId String?
+  description String
+  metadata    String? // JSON blob for future alerting / reporting
+  createdAt   DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([createdAt])
+  @@index([entityType, entityId])
+  @@index([instrumentId])
+}
+
+// ------------------------------------------------------------------ strategies
+
+/// Personal trading strategies — each analyst maintains their own playbook.
+/// A View can be tagged with one strategy so performance is tracked per strategy.
+model Strategy {
+  id             String   @id @default(cuid())
+  analystId      String
+  name           String
+  description    String?
+  notes          String?
+  isTeamStrategy Boolean  @default(false) // true = created by admin, usable by everyone
+  status         String   @default("ACTIVE")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  analyst User   @relation(fields: [analystId], references: [id])
+  views   View[]
+
+  @@index([analystId])
+  @@index([status])
+  @@index([isTeamStrategy])
+}
+
+// ---------------------------------------------------- future: research ≠ trade
+
+/// Placeholder so research opinion can later be linked to real execution
+/// without reshaping the research schema. Not surfaced in the MVP UI.
+model Trade {
+  id         String   @id @default(cuid())
+  viewId     String?
+  externalId String?
+  side       String?
+  quantity   Float?
+  avgPrice   Float?
+  status     String   @default("PLANNED")
+  openedAt   DateTime?
+  closedAt   DateTime?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  view View? @relation(fields: [viewId], references: [id])
+
+  @@index([viewId])
+}
