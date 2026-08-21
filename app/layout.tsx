@@ -9,6 +9,8 @@ import { getAnalysts, getInstrumentOptions, getReferenceData } from '@/lib/queri
 const sans = Inter({ subsets: ['latin'], variable: '--font-sans', display: 'swap' });
 const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono', display: 'swap' });
 
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'Research Viewbook — Internal Analyst View & Research Journal',
   description: 'Versioned research knowledge database for an equity research desk.',
