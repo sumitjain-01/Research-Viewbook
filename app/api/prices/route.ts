@@ -31,11 +31,11 @@ export async function GET(req: NextRequest) {
     await Promise.all(
       toFetch.map(async (ticker) => {
         try {
-          const q = await yahooFinance.quote(ticker, {}, { validateResult: false });
+          const q = await yahooFinance.quote(ticker, {}, { validateResult: false }) as any;
           if (q?.regularMarketPrice) {
             const entry = {
-              price: q.regularMarketPrice,
-              change: q.regularMarketChangePercent ?? 0,
+              price: q.regularMarketPrice as number,
+              change: (q.regularMarketChangePercent ?? 0) as number,
               ts: now,
             };
             cache.set(ticker, entry);
