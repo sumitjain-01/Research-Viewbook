@@ -30,7 +30,7 @@ export function InstrumentsTable({
   consensusMap,
 }: {
   instruments: InstrumentRow[];
-  consensusMap: Map<string, ConsensusData>;
+  consensusMap: Map<string, any>;
 }) {
   const yahooTickers = instruments.map((i) => i.yahooTicker ?? null);
   const prices = usePrices(yahooTickers);
@@ -80,7 +80,7 @@ export function InstrumentsTable({
                   {c?.consensus.leaning ? <DirectionBadge direction={c.consensus.leaning} /> : <span className="text-muted-foreground">—</span>}
                 </td>
                 <td className="px-4 py-3">
-                  {c ? <ConsensusBar consensus={c.consensus} /> : <span className="text-2xs text-muted-foreground">No views</span>}
+                  {c ? <ConsensusBar consensus={c.consensus as any} /> : <span className="text-2xs text-muted-foreground">No views</span>}
                 </td>
                 <td className="tnum px-4 py-3 text-right text-xs">{i._count.views}</td>
                 <td className="tnum px-4 py-3 text-right text-xs">{i._count.discussions}</td>
