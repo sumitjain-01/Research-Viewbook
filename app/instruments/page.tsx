@@ -5,6 +5,7 @@ import { Badge, DirectionBadge } from '@/components/ui/badges';
 import { ConsensusBar, ConsensusTally } from '@/components/consensus';
 import { prisma } from '@/lib/db';
 import { getConsensusByInstrument } from '@/lib/queries';
+import yahooFinance from 'yahoo-finance2';
 import { formatPrice } from '@/lib/domain';
 import { cn, relativeTime } from '@/lib/utils';
 
@@ -36,23 +37,22 @@ export default async function InstrumentsPage({
 
   const consensusMap = new Map(consensusRows.map((c) => [c.instrumentId, c]));
 
-  // Fetch live prices from Yahoo Finance via our /api/prices route
-  const yahooTickers = instruments.map((i) => i.yahooTicker).filter(Boolean) as string[];
-  let liveQuotes: Record<string, { price: number; change: number }> = {};
-  if (yahooTickers.length) {
-    try {
-      const base = process.env.NEXTAUTH_URL ?? 'http://localhost:3000';
-      const res = await fetch(`${base}/api/prices?tickers=${yahooTickers.join(',')}`, { cache: 'no-store' });
-      if (res.ok) liveQuotes = await res.json();
-    } catch { /* fail silently */ }
-  }
-  // Build a map from instrument.ticker → live price data
+  // Fetch live prices directly from Yahoo Finance
   const quotes: Record<string, { price: number; change: number } | undefined> = {};
-  for (const i of instruments) {
-    if (i.yahooTicker && liveQuotes[i.yahooTicker]) {
-      quotes[i.ticker] = liveQuotes[i.yahooTicker];
-    }
-  }
+  await Promise.all(
+    instruments.map(async (i) => {
+      if (!i.yahooTicker) return;
+      try {
+        const q = await yahooFinance.quote(i.yahooTicker, {}, { validateResult: false }) as any;
+        if (q?.regularMarketPrice) {
+          quotes[i.ticker] = {
+            price: q.regularMarketPrice,
+            change: q.regularMarketChangePercent ?? 0,
+          };
+        }
+      } catch { /* fail silently */ }
+    }),
+  );
 
   return (
     <>
