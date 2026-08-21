@@ -1,17 +1,10 @@
-import { promises as fs } from 'fs';
-import path from 'path';
 import crypto from 'crypto';
+import { v2 as cloudinary } from 'cloudinary';
 
 /**
- * Chart storage abstraction.
- *
- * MVP writes to public/uploads/charts and stores the public path in the
- * database. To move to S3/Cloudinary later, implement the same two methods and
- * swap the export — callers only ever see `{ filePath, fileName }`.
+ * Chart storage — uses Cloudinary in production (Vercel filesystem is read-only).
+ * Set CLOUDINARY_URL=cloudinary://api_key:api_secret@cloud_name in env vars.
  */
-
-export const UPLOAD_DIR = path.join(process.cwd(), 'public', 'uploads', 'charts');
-export const PUBLIC_PREFIX = '/uploads/charts';
 
 export interface StoredFile {
   fileName: string;
@@ -25,40 +18,47 @@ export interface ChartStorage {
   remove(filePath: string): Promise<void>;
 }
 
-/** Strips anything that could escape the upload directory. */
 function safeBaseName(name: string) {
-  const base = path.basename(name).replace(/[^a-zA-Z0-9._-]/g, '_');
-  return base.slice(0, 60) || 'chart';
+  const base = crypto.createHash('md5').update(name).digest('hex').slice(0, 8);
+  return base;
 }
 
-export const localChartStorage: ChartStorage = {
-  async save({ data, originalName, mimeType, ext }) {
-    await fs.mkdir(UPLOAD_DIR, { recursive: true });
-    const unique = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}`;
-    const stem = safeBaseName(originalName).replace(/\.[^.]+$/, '');
-    const fileName = `${unique}-${stem}${ext}`;
-    const absolute = path.join(UPLOAD_DIR, fileName);
+export const cloudinaryStorage: ChartStorage = {
+  async save({ data, originalName, mimeType }) {
+    const publicId = `viewbook/charts/${Date.now()}-${safeBaseName(originalName)}`;
 
-    // Defence in depth: never write outside the upload directory.
-    if (!absolute.startsWith(UPLOAD_DIR + path.sep)) {
-      throw new Error('Invalid upload path');
-    }
+    const result = await new Promise<{ secure_url: string; public_id: string; bytes: number }>(
+      (resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+          { public_id: publicId, resource_type: 'image', overwrite: false },
+          (err, res) => {
+            if (err || !res) reject(err ?? new Error('Cloudinary upload failed'));
+            else resolve(res as { secure_url: string; public_id: string; bytes: number });
+          },
+        );
+        stream.end(data);
+      },
+    );
 
-    await fs.writeFile(absolute, data);
     return {
-      fileName: safeBaseName(originalName),
-      filePath: `${PUBLIC_PREFIX}/${fileName}`,
+      fileName: originalName || 'chart',
+      filePath: result.secure_url,
       mimeType,
-      fileSize: data.byteLength,
+      fileSize: result.bytes,
     };
   },
 
   async remove(filePath) {
-    if (!filePath.startsWith(PUBLIC_PREFIX + '/')) return;
-    const absolute = path.join(UPLOAD_DIR, path.basename(filePath));
-    if (!absolute.startsWith(UPLOAD_DIR + path.sep)) return;
-    await fs.rm(absolute, { force: true });
+    // filePath is the Cloudinary secure_url — extract public_id (without extension) and delete
+    try {
+      const match = filePath.match(/\/v\d+\/(viewbook\/charts\/[^.]+)/);
+      if (match) {
+        await cloudinary.uploader.destroy(match[1], { resource_type: 'image' });
+      }
+    } catch {
+      // best-effort delete
+    }
   },
 };
 
-export const chartStorage = localChartStorage;
+export const chartStorage = cloudinaryStorage;

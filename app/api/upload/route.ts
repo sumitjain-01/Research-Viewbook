@@ -1,6 +1,12 @@
 import { NextResponse } from 'next/server';
+import { v2 as cloudinary } from 'cloudinary';
 import { chartStorage } from '@/lib/storage';
 import { ALLOWED_IMAGE_EXT, validateUpload } from '@/lib/validation';
+
+// Configure Cloudinary from the CLOUDINARY_URL env var (set in Vercel dashboard)
+if (process.env.CLOUDINARY_URL) {
+  cloudinary.config({ secure: true });
+}
 
 export const runtime = 'nodejs';
 
