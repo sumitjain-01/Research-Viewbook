@@ -18,7 +18,7 @@ export interface AdminData {
   organization: { id: string; name: string } | null;
   users: Array<{ id: string; name: string; email: string; role: string; title: string | null; status: string; avatarColor: string | null; teamIds: string[]; viewCount: number }>;
   teams: Array<{ id: string; name: string; description: string | null; status: string; memberCount: number }>;
-  instruments: Array<{ id: string; ticker: string; name: string; assetTypeId: string; assetTypeName: string; exchange: string | null; market: string | null; currency: string; sector: string | null; country: string | null; aliases: string | null; status: string; viewCount: number }>;
+  instruments: Array<{ id: string; ticker: string; name: string; assetTypeId: string; assetTypeName: string; exchange: string | null; market: string | null; currency: string; sector: string | null; country: string | null; aliases: string | null; yahooTicker: string | null; status: string; viewCount: number }>;
   assetTypes: Array<{ id: string; name: string; code: string; sortOrder: number; status: string; usageCount: number }>;
   timeframes: Array<{ id: string; name: string; code: string; sortOrder: number; status: string; usageCount: number }>;
   setupTags: Array<{ id: string; name: string; category: string; status: string; usageCount: number }>;
@@ -359,6 +359,69 @@ function TeamsPanel({ data }: { data: AdminData }) {
   );
 }
 
+// --------------------------------------------------------- yahoo ticker search
+
+function YahooTickerField({ defaultValue }: { defaultValue: string }) {
+  const [value, setValue] = React.useState(defaultValue);
+  const [query, setQuery] = React.useState('');
+  const [results, setResults] = React.useState<Array<{ symbol: string; name: string; type: string; exchange: string }>>([]);
+  const [showDropdown, setShowDropdown] = React.useState(false);
+  const ref = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    if (query.length < 2) { setResults([]); return; }
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/yahoo-search?q=${encodeURIComponent(query)}`);
+        const data = await res.json();
+        setResults(data);
+        setShowDropdown(true);
+      } catch { setResults([]); }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  React.useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setShowDropdown(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  return (
+    <div ref={ref} className="relative">
+      <Label htmlFor="i-yahoo" hint="search Yahoo Finance">Yahoo Ticker</Label>
+      <input type="hidden" name="yahooTicker" value={value} />
+      <Input
+        id="i-yahoo"
+        value={value}
+        onChange={(e) => { setValue(e.target.value); setQuery(e.target.value); }}
+        onFocus={() => { if (results.length) setShowDropdown(true); }}
+        placeholder="Type to search… e.g. RELIANCE"
+        className="font-mono"
+        autoComplete="off"
+      />
+      {showDropdown && results.length > 0 && (
+        <div className="absolute z-50 mt-1 max-h-48 w-full overflow-auto rounded-md border border-border bg-popover shadow-lg">
+          {results.map((r) => (
+            <button
+              key={r.symbol}
+              type="button"
+              className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs hover:bg-accent/50"
+              onClick={() => { setValue(r.symbol); setShowDropdown(false); }}
+            >
+              <span className="font-mono font-semibold">{r.symbol}</span>
+              <span className="truncate text-muted-foreground">{r.name}</span>
+              <span className="ml-auto shrink-0 text-2xs text-muted-foreground">{r.exchange}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------- instruments
 
 function InstrumentsPanel({ data }: { data: AdminData }) {
@@ -466,6 +529,7 @@ function InstrumentsPanel({ data }: { data: AdminData }) {
                 <div><Label htmlFor="i-country" hint="optional">Country</Label><Input id="i-country" name="country" defaultValue={editing?.country ?? ''} /></div>
               </div>
               <div><Label htmlFor="i-alias" hint="comma-separated">Aliases</Label><Input id="i-alias" name="aliases" defaultValue={editing?.aliases ?? ''} placeholder="RIL, Reliance Industries Ltd" /></div>
+              <YahooTickerField defaultValue={editing?.yahooTicker ?? ''} />
               <div>
                 <Label htmlFor="i-status">Status</Label>
                 <Select id="i-status" name="status" defaultValue={editing?.status ?? 'ACTIVE'}>

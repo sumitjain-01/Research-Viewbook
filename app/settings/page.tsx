@@ -32,7 +32,7 @@ export default async function SettingsPage() {
     instruments: instruments.map((i) => ({
       id: i.id, ticker: i.ticker, name: i.name, assetTypeId: i.assetTypeId, assetTypeName: i.assetType.name,
       exchange: i.exchange, market: i.market, currency: i.currency, sector: i.sector, country: i.country,
-      aliases: i.aliases, status: i.status, viewCount: i._count.views,
+      aliases: i.aliases, yahooTicker: i.yahooTicker, status: i.status, viewCount: i._count.views,
     })),
     assetTypes: assetTypes.map((a) => ({ id: a.id, name: a.name, code: a.code, sortOrder: a.sortOrder, status: a.status, usageCount: a._count.instruments })),
     timeframes: timeframes.map((t) => ({ id: t.id, name: t.name, code: t.code, sortOrder: t.sortOrder, status: t.status, usageCount: t._count.versions })),

@@ -161,6 +161,7 @@ export const instrumentSchema = z.object({
   sector: z.string().trim().max(80).optional().nullable(),
   country: z.string().trim().max(80).optional().nullable(),
   aliases: z.string().trim().max(400).optional().nullable(),
+  yahooTicker: z.string().trim().max(30).optional().nullable(),
   status: z.enum(['ACTIVE', 'INACTIVE']).default('ACTIVE'),
 });
 

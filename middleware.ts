@@ -25,6 +25,6 @@ export default withAuth(
 
 export const config = {
   matcher: [
-    '/((?!login|api/auth|api/prices|_next/static|_next/image|favicon.ico).*)',
+    '/((?!login|api/auth|api/prices|api/yahoo-search|_next/static|_next/image|favicon.ico).*)',
   ],
 };

@@ -142,6 +142,7 @@ export async function saveInstrumentAction(formData: FormData): Promise<AdminRes
     sector: formData.get('sector') ? String(formData.get('sector')) : null,
     country: formData.get('country') ? String(formData.get('country')) : null,
     aliases: formData.get('aliases') ? String(formData.get('aliases')) : null,
+    yahooTicker: formData.get('yahooTicker') ? String(formData.get('yahooTicker')) : null,
     status: (String(formData.get('status') ?? 'ACTIVE') as 'ACTIVE' | 'INACTIVE'),
   });
   if (!parsed.success) return { ok: false, error: parsed.error.errors[0]?.message ?? 'Invalid instrument' };
