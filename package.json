@@ -11,6 +11,7 @@
     "db:migrate": "prisma migrate dev",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
+    "db:seed:prod": "tsx scripts/seed-prod.ts",
     "db:reset": "prisma migrate reset --force --skip-seed && tsx prisma/seed.ts",
     "db:fresh": "prisma migrate reset --force --skip-seed",
     "detect:outcomes": "tsx scripts/detect-outcomes.ts",
