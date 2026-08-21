@@ -1,14 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server';
-import YahooFinanceModule from 'yahoo-finance2';
-
-// yahoo-finance2 exports differ between CJS/ESM — normalize to an instance
-const YF = (YahooFinanceModule as any).default ?? YahooFinanceModule;
-const yahooFinance = typeof YF === 'function' ? new YF() : YF;
 
 const cache = new Map<string, { price: number; change: number; ts: number }>();
 const TTL = 60_000;
 
 export const dynamic = 'force-dynamic';
+
+async function fetchYahooQuote(ticker: string): Promise<{ price: number; change: number } | null> {
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1d&range=1d`;
+  const res = await fetch(url, {
+    headers: { 'User-Agent': 'Mozilla/5.0' },
+  });
+  if (!res.ok) return null;
+  const data = await res.json();
+  const meta = data?.chart?.result?.[0]?.meta;
+  if (!meta?.regularMarketPrice) return null;
+  return {
+    price: meta.regularMarketPrice,
+    change: meta.previousClose
+      ? ((meta.regularMarketPrice - meta.previousClose) / meta.previousClose) * 100
+      : 0,
+  };
+}
 
 export async function GET(req: NextRequest) {
   const tickers = (req.nextUrl.searchParams.get('tickers') ?? '')
@@ -35,17 +47,12 @@ export async function GET(req: NextRequest) {
 
   for (const ticker of toFetch) {
     try {
-      const q = await yahooFinance.quote(ticker, {}, { validateResult: false }) as any;
-      if (q?.regularMarketPrice) {
-        const entry = {
-          price: q.regularMarketPrice as number,
-          change: (q.regularMarketChangePercent ?? 0) as number,
-          ts: now,
-        };
-        cache.set(ticker, entry);
-        result[ticker] = { price: entry.price, change: entry.change };
+      const q = await fetchYahooQuote(ticker);
+      if (q) {
+        cache.set(ticker, { ...q, ts: now });
+        result[ticker] = q;
       } else {
-        errors[ticker] = 'no regularMarketPrice';
+        errors[ticker] = 'no data returned';
       }
     } catch (err) {
       errors[ticker] = err instanceof Error ? err.message : String(err);
