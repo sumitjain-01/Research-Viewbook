@@ -231,6 +231,10 @@ function ViewEditorForm({
       setServerError('Select which analyst is filing this view');
       return;
     }
+    if (!charts.length) {
+      setServerError('Upload at least one chart before saving');
+      return;
+    }
     setSaving(true);
 
     const fd = new FormData();
