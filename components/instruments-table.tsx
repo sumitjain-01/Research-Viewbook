@@ -25,6 +25,30 @@ interface ConsensusData {
   lastActivity: Date | null;
 }
 
+const YAHOO_FALLBACK: Record<string, string> = {
+  BANKNIFTY: '^NSEBANK',
+  BTC: 'BTC-USD',
+  COPPER: 'HG=F',
+  CRUDE: 'CL=F',
+  EURUSD: 'EURUSD=X',
+  GOLD: 'GC=F',
+  HDFCBANK: 'HDFCBANK.NS',
+  ICICIBANK: 'ICICIBANK.NS',
+  INFY: 'INFY.NS',
+  NDX: '^NDX',
+  NIFTY: '^NSEI',
+  RELIANCE: 'RELIANCE.NS',
+  SILVER: 'SI=F',
+  SPX: '^GSPC',
+  TCS: 'TCS.NS',
+  USDINR: 'USDINR=X',
+  ZEEL: 'ZEEL.BO',
+};
+
+function resolveYahooTicker(instrument: InstrumentRow): string | null {
+  return instrument.yahooTicker || YAHOO_FALLBACK[instrument.ticker] || null;
+}
+
 export function InstrumentsTable({
   instruments,
   consensusMap,
@@ -32,7 +56,7 @@ export function InstrumentsTable({
   instruments: InstrumentRow[];
   consensusMap: Map<string, any>;
 }) {
-  const yahooTickers = instruments.map((i) => i.yahooTicker ?? null);
+  const yahooTickers = instruments.map((i) => resolveYahooTicker(i));
   const prices = usePrices(yahooTickers);
 
   return (
@@ -56,7 +80,7 @@ export function InstrumentsTable({
         <tbody className="divide-y divide-border/40">
           {instruments.map((i) => {
             const c = consensusMap.get(i.id);
-            const yt = i.yahooTicker;
+            const yt = resolveYahooTicker(i);
             const q = yt ? prices[yt] : undefined;
             const up = (q?.change ?? 0) >= 0;
             return (
