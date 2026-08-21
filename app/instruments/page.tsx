@@ -5,7 +5,6 @@ import { Badge, DirectionBadge } from '@/components/ui/badges';
 import { ConsensusBar, ConsensusTally } from '@/components/consensus';
 import { prisma } from '@/lib/db';
 import { getConsensusByInstrument } from '@/lib/queries';
-import { marketData } from '@/lib/market-data';
 import { formatPrice } from '@/lib/domain';
 import { cn, relativeTime } from '@/lib/utils';
 
@@ -36,7 +35,24 @@ export default async function InstrumentsPage({
   ]);
 
   const consensusMap = new Map(consensusRows.map((c) => [c.instrumentId, c]));
-  const quotes = await marketData().getQuotes(instruments.map((i) => i.ticker));
+
+  // Fetch live prices from Yahoo Finance via our /api/prices route
+  const yahooTickers = instruments.map((i) => i.yahooTicker).filter(Boolean) as string[];
+  let liveQuotes: Record<string, { price: number; change: number }> = {};
+  if (yahooTickers.length) {
+    try {
+      const base = process.env.NEXTAUTH_URL ?? 'http://localhost:3000';
+      const res = await fetch(`${base}/api/prices?tickers=${yahooTickers.join(',')}`, { cache: 'no-store' });
+      if (res.ok) liveQuotes = await res.json();
+    } catch { /* fail silently */ }
+  }
+  // Build a map from instrument.ticker → live price data
+  const quotes: Record<string, { price: number; change: number } | undefined> = {};
+  for (const i of instruments) {
+    if (i.yahooTicker && liveQuotes[i.yahooTicker]) {
+      quotes[i.ticker] = liveQuotes[i.yahooTicker];
+    }
+  }
 
   return (
     <>
@@ -99,7 +115,7 @@ export default async function InstrumentsPage({
                         <td className="text-xs text-muted-foreground">{i.sector ?? '—'}</td>
                         <td className="tnum text-right text-xs">{q ? formatPrice(q.price, i.currency) : '—'}</td>
                         <td className={cn('tnum text-right text-xs', up ? 'text-bull' : 'text-bear')}>
-                          {q ? `${up ? '+' : ''}${q.changePct.toFixed(2)}%` : '—'}
+                          {q ? `${up ? '+' : ''}${q.change.toFixed(2)}%` : '—'}
                         </td>
                         <td>{c?.consensus.leaning ? <DirectionBadge direction={c.consensus.leaning} /> : <span className="text-2xs text-muted-foreground">—</span>}</td>
                         <td>
