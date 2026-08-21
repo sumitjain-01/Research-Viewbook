@@ -2,9 +2,9 @@
 
 import Link from 'next/link';
 import { Badge, DirectionBadge } from '@/components/ui/badges';
-import { ConsensusBar, ConsensusTally } from '@/components/consensus';
+import { ConsensusBar } from '@/components/consensus';
 import { usePrices } from '@/hooks/use-prices';
-import { formatPrice } from '@/lib/domain';
+import { formatPrice, type ConsensusCount } from '@/lib/domain';
 import { cn, relativeTime } from '@/lib/utils';
 
 interface InstrumentRow {
@@ -21,7 +21,7 @@ interface InstrumentRow {
 
 interface ConsensusData {
   instrumentId: string;
-  consensus: { leaning: string | null; total: number; bullish: number; bearish: number; neutral: number; agreement: number };
+  consensus: ConsensusCount;
   lastActivity: Date | null;
 }
 
