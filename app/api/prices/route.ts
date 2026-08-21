@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import yahooFinance from 'yahoo-finance2';
+import YahooFinanceModule from 'yahoo-finance2';
+
+// yahoo-finance2 v4 requires constructor, v3 exports default instance
+const yahooFinance = typeof (YahooFinanceModule as any) === 'function'
+  ? new (YahooFinanceModule as any)()
+  : YahooFinanceModule;
 
 const cache = new Map<string, { price: number; change: number; ts: number }>();
 const TTL = 60_000;
