@@ -468,7 +468,13 @@ function ViewEditorForm({
           <div className="grid gap-3 sm:grid-cols-4">
             <div>
               <Label htmlFor="entry">Entry / trigger</Label>
-              <Input id="entry" inputMode="decimal" placeholder="—" className="tnum" {...register('entry')} />
+              <div className="flex gap-1">
+                <Input id="entry" inputMode="decimal" placeholder="—" className="tnum" {...register('entry')} />
+                <CmpButton
+                  yahooTicker={instrument?.yahooTicker ?? yahooInstrument?.yahooTicker ?? null}
+                  onPrice={(p) => setValue('entry', String(p), { shouldValidate: true })}
+                />
+              </div>
             </div>
 
             {/* Stop loss — level + type + timeframe grouped */}
@@ -843,5 +849,25 @@ export function UpdateViewButton({
       </Button>
       <ViewEditor open={open} onOpenChange={setOpen} reference={reference} existing={existing} />
     </>
+  );
+}
+
+function CmpButton({ yahooTicker, onPrice }: { yahooTicker: string | null | undefined; onPrice: (p: number) => void }) {
+  const [loading, setLoading] = React.useState(false);
+  if (!yahooTicker) return null;
+  const fetchCmp = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/prices?tickers=${encodeURIComponent(yahooTicker)}`);
+      const data = await res.json();
+      const price = data[yahooTicker]?.price;
+      if (price) onPrice(price);
+    } catch { }
+    setLoading(false);
+  };
+  return (
+    <Button type="button" variant="outline" size="xs" onClick={fetchCmp} disabled={loading} className="shrink-0 self-end mb-px h-8 px-2 text-2xs">
+      {loading ? <Loader2 className="h-3 w-3 animate-spin" /> : 'CMP'}
+    </Button>
   );
 }
