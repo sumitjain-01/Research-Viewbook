@@ -30,6 +30,7 @@ export const viewVersionSchema = z
         const n = Number(v);
         return Number.isFinite(n) ? n : null;
       })
+      .refine((v) => v !== null, { message: 'Conviction is required' })
       .refine((v) => v === null || (v >= 1 && v <= 5), { message: 'Conviction must be 1–5' }),
     entry: optionalNumber,
     stopLoss: optionalNumber,

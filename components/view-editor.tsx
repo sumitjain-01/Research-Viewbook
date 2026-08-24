@@ -172,7 +172,7 @@ function ViewEditorForm({
       discussionDate: toDateInputValue(new Date()),
       direction: (existing?.version?.direction as (typeof DIRECTIONS)[number]) ?? 'BULLISH',
       timeframeId: existing?.version?.timeframeId ?? reference.timeframes[0]?.id ?? '',
-      conviction: existing?.version?.conviction != null ? String(existing.version.conviction) : '3',
+      conviction: existing?.version?.conviction != null ? String(existing.version.conviction) : '',
       entry: existing?.version?.entry != null ? String(existing.version.entry) : '',
       stopLoss: existing?.version?.stopLoss != null ? String(existing.version.stopLoss) : '',
       stopLossType: existing?.version?.stopLossType ?? 'TOUCH',
@@ -449,12 +449,13 @@ function ViewEditorForm({
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <Label htmlFor="conviction">Conviction</Label>
-            <Select id="conviction" {...register('conviction')}>
-              <option value="">Not stated</option>
+            <Select id="conviction" {...register('conviction', { validate: (v) => (v && v !== '') || 'Conviction is required' })}>
+              <option value="">Select…</option>
               {[1, 2, 3, 4, 5].map((c) => (
                 <option key={c} value={c}>{c} / 5</option>
               ))}
             </Select>
+            <FieldError message={errors.conviction?.message} />
           </div>
         </div>
 
