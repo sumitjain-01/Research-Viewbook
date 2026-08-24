@@ -47,8 +47,10 @@ export const viewVersionSchema = z
   })
   .superRefine((val, ctx) => {
     const { direction, entry, stopLoss, target } = val;
+    if (entry == null) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['entry'], message: 'Entry price is required' });
+    if (stopLoss == null) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['stopLoss'], message: 'Stop loss is required' });
+    if (target == null) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['target'], message: 'Target is required' });
     if (entry == null) {
-      // Without an entry there is nothing to validate the levels against.
       return;
     }
     if (direction === 'BULLISH') {

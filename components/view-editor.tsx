@@ -89,6 +89,9 @@ const formSchema = z.object({
     const entry = numeric(val.entry);
     const stop = numeric(val.stopLoss);
     const target = numeric(val.target);
+    if (entry == null) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['entry'], message: 'Entry price is required' });
+    if (stop == null) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['stopLoss'], message: 'Stop loss is required' });
+    if (target == null) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['target'], message: 'Target is required' });
     if (entry == null) return;
     if (val.direction === 'BULLISH') {
       if (stop != null && stop >= entry) {
