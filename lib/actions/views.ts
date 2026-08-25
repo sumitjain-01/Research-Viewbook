@@ -216,11 +216,11 @@ export async function createViewAction(formData: FormData): Promise<ActionResult
   }
   await attachCharts(version.id, formData);
 
-  // A complete tradeable setup starts PENDING — the position is not live until
-  // price reaches the entry. Anything else (research-only, or an at-market call
-  // without a full setup) is live the moment it is filed.
+  // A complete tradeable setup starts PENDING unless the analyst marks it as a
+  // market/CMP entry (already triggered). Research-only views are always ACTIVE.
   const isTradeable = data.entry != null && data.stopLoss != null && data.target != null;
-  const initialStatus = isTradeable ? 'PENDING' : 'ACTIVE';
+  const isMarketEntry = formData.get('isMarketEntry') === '1';
+  const initialStatus = isTradeable && !isMarketEntry ? 'PENDING' : 'ACTIVE';
 
   await prisma.view.update({ where: { id: view.id }, data: { currentVersionId: version.id, currentStatus: initialStatus } });
   await prisma.viewOutcome.create({

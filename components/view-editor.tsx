@@ -160,6 +160,7 @@ function ViewEditorForm({
   const [analystId, setAnalystId] = React.useState<string>('');
   const [strategyId, setStrategyId] = React.useState<string>(existing?.strategyId ?? '');
   const [yahooInstrument, setYahooInstrument] = React.useState<{ yahooTicker: string; currency: string } | null>(null);
+  const [isMarketEntry, setIsMarketEntry] = React.useState(false);
 
   const lockedInstrument = lockedInstrumentId ? reference.instruments.find((i) => i.id === lockedInstrumentId) : null;
 
@@ -258,6 +259,7 @@ function ViewEditorForm({
       fd.set('instrumentYahooTicker', yahooInstrument.yahooTicker);
       fd.set('instrumentCurrency', yahooInstrument.currency);
     }
+    if (isMarketEntry) fd.set('isMarketEntry', '1');
     if (charts.length) {
       fd.set('charts', JSON.stringify(charts));
       fd.set('primaryChartIndex', String(primaryIndex));
@@ -471,9 +473,15 @@ function ViewEditorForm({
                 <Input id="entry" inputMode="decimal" placeholder="—" className="tnum" {...register('entry')} />
                 <CmpButton
                   yahooTicker={instrument?.yahooTicker ?? (instrument?.ticker ? YAHOO_TICKER_MAP[instrument.ticker] : null) ?? yahooInstrument?.yahooTicker ?? null}
-                  onPrice={(p) => setValue('entry', String(p), { shouldValidate: true })}
+                  onPrice={(p) => { setValue('entry', String(p), { shouldValidate: true }); setIsMarketEntry(true); }}
                 />
               </div>
+              {!isUpdate && (
+                <label className="mt-1 flex cursor-pointer items-center gap-1.5 text-2xs text-muted-foreground">
+                  <input type="checkbox" checked={isMarketEntry} onChange={(e) => setIsMarketEntry(e.target.checked)} className="h-3 w-3" />
+                  Already at entry (mark Active immediately)
+                </label>
+              )}
             </div>
 
             {/* Stop loss — level + type + timeframe grouped */}
