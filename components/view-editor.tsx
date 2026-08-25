@@ -463,7 +463,6 @@ function ViewEditorForm({
         <div>
           <div className="mb-2 flex items-baseline justify-between">
             <span className="label-xs">Trade levels</span>
-            <span className="text-2xs text-muted-foreground">Optional — leave blank for a research-only view</span>
           </div>
           <div className="grid gap-3 sm:grid-cols-4">
             <div>
@@ -471,7 +470,7 @@ function ViewEditorForm({
               <div className="flex gap-1">
                 <Input id="entry" inputMode="decimal" placeholder="—" className="tnum" {...register('entry')} />
                 <CmpButton
-                  yahooTicker={instrument?.yahooTicker ?? yahooInstrument?.yahooTicker ?? null}
+                  yahooTicker={instrument?.yahooTicker ?? (instrument?.ticker ? YAHOO_TICKER_MAP[instrument.ticker] : null) ?? yahooInstrument?.yahooTicker ?? null}
                   onPrice={(p) => setValue('entry', String(p), { shouldValidate: true })}
                 />
               </div>
@@ -851,6 +850,13 @@ export function UpdateViewButton({
     </>
   );
 }
+
+const YAHOO_TICKER_MAP: Record<string, string> = {
+  BANKNIFTY: '^NSEBANK', BTC: 'BTC-USD', COPPER: 'HG=F', CRUDE: 'CL=F',
+  EURUSD: 'EURUSD=X', GOLD: 'GC=F', HDFCBANK: 'HDFCBANK.NS', ICICIBANK: 'ICICIBANK.NS',
+  INFY: 'INFY.NS', NDX: '^NDX', NIFTY: '^NSEI', RELIANCE: 'RELIANCE.NS',
+  SILVER: 'SI=F', SPX: '^GSPC', TCS: 'TCS.NS', USDINR: 'USDINR=X', ZEEL: 'ZEEL.BO',
+};
 
 function CmpButton({ yahooTicker, onPrice }: { yahooTicker: string | null | undefined; onPrice: (p: number) => void }) {
   const [loading, setLoading] = React.useState(false);
