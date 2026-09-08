@@ -72,6 +72,7 @@ type ManagedView = {
     direction: string;
     entry: number | null;
     stopLoss: number | null;
+    stopLossType: string | null;
     target: number | null;
   } | null;
 };
@@ -94,6 +95,7 @@ async function evaluate(view: ManagedView): Promise<Transition[]> {
     direction: ver.direction,
     entry: ver.entry,
     stopLoss: ver.stopLoss,
+    stopLossType: ver.stopLossType,
     target: ver.target,
     candles: detectorCandles,
   });
@@ -135,7 +137,7 @@ async function evaluate(view: ManagedView): Promise<Transition[]> {
 
 const MANAGED_INCLUDE = {
   instrument: { select: { ticker: true } },
-  currentVersion: { select: { direction: true, entry: true, stopLoss: true, target: true } },
+  currentVersion: { select: { direction: true, entry: true, stopLoss: true, stopLossType: true, target: true } },
 } as const;
 
 /**

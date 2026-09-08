@@ -71,6 +71,8 @@ export function AdminSettings({ data }: { data: AdminData }) {
       {tab === 'assetTypes' ? <ReferencePanel kind="assetType" title="Asset Types" rows={data.assetTypes} hasCode hasSort /> : null}
       {tab === 'timeframes' ? <ReferencePanel kind="timeframe" title="Timeframes" rows={data.timeframes} hasCode hasSort /> : null}
       {tab === 'setupTags' ? <ReferencePanel kind="setupTag" title="Setup Tags" rows={data.setupTags} hasCategory /> : null}
+
+      <DetectionPanel />
     </div>
   );
 }
@@ -682,6 +684,54 @@ function ReferencePanel({
           </form>
         </DialogContent>
       </Dialog>
+    </Panel>
+  );
+}
+
+// --------------------------------------------------------- lifecycle detection
+
+function DetectionPanel() {
+  const [running, setRunning] = React.useState(false);
+  const [result, setResult] = React.useState<{
+    scanned: number; changed: number; triggered: number; targetHit: number; stopHit: number;
+  } | null>(null);
+  const [err, setErr] = React.useState<string | null>(null);
+
+  const run = async () => {
+    setRunning(true);
+    setResult(null);
+    setErr(null);
+    try {
+      const res = await fetch('/api/run-detection');
+      const data = await res.json();
+      setResult(data);
+    } catch (e: any) {
+      setErr(e?.message ?? 'Failed');
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  return (
+    <Panel>
+      <PanelHeader title="Lifecycle Detection" subtitle="Scan all open views against price history and update PENDING → ACTIVE → STOP_HIT / TARGET_HIT automatically." />
+      <div className="flex flex-col gap-3">
+        <p className="text-xs text-muted-foreground">
+          Run this after market close each day to detect stop hits, target hits, and entry triggers across all open positions.
+        </p>
+        <div className="flex items-center gap-3 flex-wrap">
+          <Button type="button" onClick={run} disabled={running} size="sm">
+            {running ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
+            {running ? 'Running…' : 'Run Detection Now'}
+          </Button>
+          {result ? (
+            <span className="text-xs text-muted-foreground">
+              Scanned {result.scanned} views — {result.triggered} triggered, {result.stopHit} stop hit, {result.targetHit} target hit ({result.changed} changed)
+            </span>
+          ) : null}
+          {err ? <span className="text-xs text-destructive">{err}</span> : null}
+        </div>
+      </div>
     </Panel>
   );
 }

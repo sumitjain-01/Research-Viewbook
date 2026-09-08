@@ -94,6 +94,8 @@ export function detectLifecycle(input: {
   direction: string;
   entry?: number | null;
   stopLoss?: number | null;
+  /** TOUCH = intraday high/low breach; CLOSING = only close beyond level counts */
+  stopLossType?: string | null;
   target?: number | null;
   candles: DetectorCandle[];
 }): {
@@ -101,7 +103,7 @@ export function detectLifecycle(input: {
   triggeredOn: string | null;
   resolvedOn: string | null;
 } | null {
-  const { direction, entry, stopLoss, target, candles } = input;
+  const { direction, entry, stopLoss, stopLossType, target, candles } = input;
 
   // Only complete, valid tradeable setups can be auto-detected.
   if (entry == null || stopLoss == null || target == null) return null;
@@ -109,6 +111,7 @@ export function detectLifecycle(input: {
   if (!candles.length) return null;
 
   const bullish = direction === 'BULLISH';
+  const closingBasis = stopLossType === 'CLOSING';
   // Sanity: the setup must be geometrically valid for its direction.
   if (bullish && !(stopLoss < entry && entry < target)) return null;
   if (!bullish && !(stopLoss > entry && entry > target)) return null;
@@ -129,7 +132,10 @@ export function detectLifecycle(input: {
     }
 
     // Live: evaluate stop and target on this candle.
-    const stopHit = bullish ? c.low <= stopLoss : c.high >= stopLoss;
+    // Closing-basis SL uses the daily close; touch basis uses the intraday extreme.
+    const stopHit = closingBasis
+      ? (bullish ? c.close <= stopLoss : c.close >= stopLoss)
+      : (bullish ? c.low <= stopLoss : c.high >= stopLoss);
     const targetHit = bullish ? c.high >= target : c.low <= target;
 
     if (stopHit && targetHit) {
