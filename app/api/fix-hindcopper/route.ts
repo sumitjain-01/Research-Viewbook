@@ -14,9 +14,15 @@ export async function GET() {
     data: { yahooTicker: 'HINDCOPPER.NS' },
   });
 
-  // Find all ACTIVE HINDCOPPER views
+  // Find ALL HINDCOPPER views regardless of status for diagnostics
+  const allViews = await prisma.view.findMany({
+    where: { instrumentId: instrument.id },
+    include: { currentVersion: { select: { stopLoss: true } } },
+  });
+
+  // Find open views to update
   const views = await prisma.view.findMany({
-    where: { instrumentId: instrument.id, currentStatus: 'ACTIVE' },
+    where: { instrumentId: instrument.id, currentStatus: { in: ['ACTIVE', 'PENDING'] } },
     include: { currentVersion: { select: { stopLoss: true } } },
   });
 
@@ -25,7 +31,7 @@ export async function GET() {
 
   for (const v of views) {
     const sl = v.currentVersion?.stopLoss;
-    if (sl == null || sl < 400) continue; // skip if SL looks wrong
+    if (sl == null) continue;
 
     await prisma.view.update({ where: { id: v.id }, data: { currentStatus: 'STOP_HIT', updatedAt: new Date() } });
     await prisma.viewOutcome.create({
@@ -52,5 +58,9 @@ export async function GET() {
     updated++;
   }
 
-  return NextResponse.json({ yahooTickerFixed: 'HINDCOPPER.NS', viewsMarkedStopHit: updated });
+  return NextResponse.json({
+    yahooTickerFixed: 'HINDCOPPER.NS',
+    viewsMarkedStopHit: updated,
+    allViewStatuses: allViews.map(v => ({ id: v.id, status: v.currentStatus, sl: v.currentVersion?.stopLoss })),
+  });
 }
