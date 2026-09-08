@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/run-detection",
+      "schedule": "0 10 * * 1-5"
+    }
+  ]
+}

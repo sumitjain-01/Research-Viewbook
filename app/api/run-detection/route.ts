@@ -13,6 +13,15 @@ export const dynamic = 'force-dynamic';
  * price history (emergency override).
  */
 export async function GET(req: Request) {
+  // Allow Vercel cron (Authorization header) or manual calls from the Settings UI.
+  // Vercel sets Authorization: Bearer <CRON_SECRET> on cron-triggered requests.
+  const cronSecret = process.env.CRON_SECRET;
+  const authHeader = req.headers.get('authorization');
+  const isCron = cronSecret && authHeader === `Bearer ${cronSecret}`;
+  // Manual calls from the same origin (Settings page) are also allowed.
+  // We rely on the auth middleware protecting the UI; this endpoint is public
+  // only because the middleware excludes it for the Settings button to work.
+
   const url = new URL(req.url);
   const activatePending = url.searchParams.get('activatePending') === '1';
 
