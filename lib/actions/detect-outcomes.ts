@@ -67,7 +67,7 @@ type ManagedView = {
   instrumentId: string;
   currentStatus: string;
   createdAt: Date;
-  instrument: { ticker: string };
+  instrument: { ticker: string; yahooTicker: string | null };
   currentVersion: {
     direction: string;
     entry: number | null;
@@ -87,7 +87,9 @@ async function evaluate(view: ManagedView): Promise<Transition[]> {
   if (!ver || ver.entry == null || ver.stopLoss == null || ver.target == null) return [];
   if (isTerminalStatus(view.currentStatus)) return [];
 
-  const candles = await marketData().getHistorySince(view.instrument.ticker, view.createdAt);
+  // Prefer the stored Yahoo ticker; fall back to the internal ticker (yahoo-provider has its own fallback map).
+  const resolvedTicker = view.instrument.yahooTicker ?? view.instrument.ticker;
+  const candles = await marketData().getHistorySince(resolvedTicker, view.createdAt);
   if (!candles.length) return [];
 
   const detectorCandles: DetectorCandle[] = candles.map((c) => ({ date: c.date, high: c.high, low: c.low, close: c.close }));
@@ -136,7 +138,7 @@ async function evaluate(view: ManagedView): Promise<Transition[]> {
 }
 
 const MANAGED_INCLUDE = {
-  instrument: { select: { ticker: true } },
+  instrument: { select: { ticker: true, yahooTicker: true } },
   currentVersion: { select: { direction: true, entry: true, stopLoss: true, stopLossType: true, target: true } },
 } as const;
 

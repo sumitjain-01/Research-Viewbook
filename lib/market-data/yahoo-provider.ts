@@ -9,6 +9,7 @@ const YAHOO_FALLBACK: Record<string, string> = {
   EURUSD: 'EURUSD=X',
   GOLD: 'GC=F',
   HDFCBANK: 'HDFCBANK.NS',
+  HINDCOPPER: 'HINDCOPPER.NS',
   ICICIBANK: 'ICICIBANK.NS',
   INFY: 'INFY.NS',
   NDX: '^NDX',
