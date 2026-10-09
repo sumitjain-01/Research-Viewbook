@@ -107,12 +107,22 @@ export function detectLifecycle(input: {
 
   // Only complete, valid tradeable setups can be auto-detected.
   if (entry == null || stopLoss == null || target == null) return null;
-  if (direction !== 'BULLISH' && direction !== 'BEARISH') return null;
   if (!candles.length) return null;
 
-  const bullish = direction === 'BULLISH';
+  // NEUTRAL views with a defined entry/stop/target are treated by their geometry:
+  // if stop > entry > target it behaves bearish; if stop < entry < target it behaves bullish.
+  // Pure NEUTRAL views without a directional setup return null.
+  let effectiveDirection = direction;
+  if (direction === 'NEUTRAL') {
+    if (stopLoss > entry && target < entry) effectiveDirection = 'BEARISH';
+    else if (stopLoss < entry && target > entry) effectiveDirection = 'BULLISH';
+    else return null;
+  }
+  if (effectiveDirection !== 'BULLISH' && effectiveDirection !== 'BEARISH') return null;
+
+  const bullish = effectiveDirection === 'BULLISH';
   const closingBasis = stopLossType === 'CLOSING';
-  // Sanity: the setup must be geometrically valid for its direction.
+  // Sanity: the setup must be geometrically valid.
   if (bullish && !(stopLoss < entry && entry < target)) return null;
   if (!bullish && !(stopLoss > entry && entry > target)) return null;
 
